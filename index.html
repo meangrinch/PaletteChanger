@@ -166,7 +166,16 @@
     }
     .btn:hover { background: var(--btn-hover); }
     .btn:active { background: var(--btn-active); }
-    .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .btn:disabled:hover { background: var(--btn-bg); }
+    .btn:focus-visible,
+    .btn-icon:focus-visible,
+    .seg-btn:focus-visible,
+    .tab-btn:focus-visible,
+    .dropdown-item:focus-visible,
+    .map-target:focus-visible,
+    .map-popover .swatch:focus-visible,
+    .help-tip:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
     .btn-primary {
       background: var(--accent);
       color: var(--accent-text);
@@ -211,7 +220,8 @@
       flex-direction: column;
       overflow: hidden;
     }
-    .insp-seg { padding: 10px 12px 0; }
+    .insp-seg { display: flex; margin: 10px 12px 0; }
+    .insp-seg .seg-btn { flex: 1; }
     .inspector-panels {
       flex: 1;
       overflow-y: auto;
@@ -377,7 +387,7 @@
       cursor: help;
       vertical-align: middle;
     }
-    .help-tip:hover { background: var(--accent); color: var(--accent-text); }
+    .help-tip:hover, .help-tip:focus-visible { background: var(--accent); color: var(--accent-text); }
     .floating-tooltip {
       display: none;
       position: fixed;
@@ -932,14 +942,14 @@
     <!-- Right Inspector -->
     <div class="inspector" id="inspector">
       <div class="insp-seg segmented" role="tablist">
-        <button class="seg-btn active" data-segment="palette" role="tab">Palette</button>
-        <button class="seg-btn" data-segment="mapping" role="tab">Mapping</button>
+        <button class="seg-btn active" data-segment="palette" role="tab" aria-selected="true">Palette</button>
+        <button class="seg-btn" data-segment="mapping" role="tab" aria-selected="false">Mapping</button>
       </div>
       <div class="inspector-panels">
 
         <div class="inspector-panel active" data-panel="palette">
           <div class="form-group">
-            <label class="form-label-row"><span class="form-label">Source<span class="help-tip" data-tip="Use a built-in palette or sample one from another image.">?</span></span></label>
+            <label class="form-label-row" for="paramPaletteSource"><span class="form-label">Source<span class="help-tip" data-tip="Use a built-in palette or sample one from another image.">?</span></span></label>
             <select id="paramPaletteSource">
               <option value="preset" selected>Built-in</option>
               <option value="custom">Custom</option>
@@ -947,7 +957,7 @@
           </div>
 
           <div class="form-group" id="presetGroup">
-            <label class="form-label-row"><span class="form-label">Palette<span class="help-tip" data-tip="Curated palettes from classic hardware and pixel artists.">?</span></span></label>
+            <label class="form-label-row" for="paramPreset"><span class="form-label">Palette<span class="help-tip" data-tip="Curated palettes from classic hardware and pixel artists.">?</span></span></label>
             <select id="paramPreset">
               <option value="" selected>None</option>
               <optgroup label="Nintendo">
@@ -1025,23 +1035,23 @@
           </div>
 
           <div class="form-group" id="customPaletteGroup">
-            <label class="form-label-row"><span class="form-label">Image<span class="help-tip" data-tip="Swatch strips keep their exact colors; other images are reduced to 256.">?</span></span></label>
+            <label class="form-label-row" for="btnUploadPalette"><span class="form-label">Image<span class="help-tip" data-tip="Swatch strips keep their exact colors; other images are reduced to 256.">?</span></span></label>
             <button class="btn" id="btnUploadPalette">Choose Image…</button>
             <input type="file" id="paletteFileInput" accept="image/*" hidden>
           </div>
 
           <div class="form-group">
-            <label class="form-label-row">
+            <div class="form-label-row">
               <span class="form-label">Swatches<span class="help-tip" data-tip="The target palette. Click a swatch to copy its hex code.">?</span></span>
               <span class="form-val" id="valSwatchCount">0 colors</span>
-            </label>
+            </div>
             <div class="palette-swatches" id="paletteSwatchesContainer"></div>
           </div>
         </div>
 
         <div class="inspector-panel" data-panel="mapping">
           <div class="form-group">
-            <label class="form-label-row"><span class="form-label">Output<span class="help-tip" data-tip="Exact snaps every pixel to a palette color; Smooth re-hues while keeping all shading.">?</span></span></label>
+            <div class="form-label-row"><span class="form-label">Output<span class="help-tip" data-tip="Exact snaps every pixel to a palette color; Smooth re-hues while keeping all shading.">?</span></span></div>
             <div class="segmented output-seg" id="outputSeg">
               <button class="seg-btn active" data-output="exact">Exact</button>
               <button class="seg-btn" data-output="smooth">Smooth</button>
@@ -1049,7 +1059,7 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label-row"><span class="form-label">Auto-Map<span class="help-tip" data-tip="Rank pairs colors by lightness order; Nearest keeps the closest hues. Built-in palettes pick Rank under 16 colors for better contrast.">?</span></span></label>
+            <label class="form-label-row" for="paramAutoMap"><span class="form-label">Auto-Map<span class="help-tip" data-tip="Rank pairs colors by lightness order; Nearest keeps the closest hues. Built-in palettes pick Rank under 16 colors for better contrast.">?</span></span></label>
             <select id="paramAutoMap">
               <option value="rank" selected>Lightness Rank</option>
               <option value="nearest">Nearest</option>
@@ -1058,14 +1068,14 @@
 
           <div class="form-group">
             <div class="form-label-row">
-              <span class="form-label">Anchors<span class="help-tip" data-tip="How many source colors get their own mapping (2–256). Built-in palettes set it to their color count.">?</span></span>
-              <input type="number" class="form-val-input" id="valAnchors" value="32" min="2" max="256" step="1">
+              <label class="form-label" for="paramAnchors">Anchors<span class="help-tip" data-tip="How many source colors get their own mapping (2–256). Built-in palettes set it to their color count.">?</span></label>
+              <input type="number" class="form-val-input" id="valAnchors" value="32" min="2" max="256" step="1" aria-label="Anchor count">
             </div>
             <input type="range" id="paramAnchors" min="2" max="256" step="1" value="32">
           </div>
 
           <div class="form-group" id="quantizerGroup">
-            <label class="form-label-row"><span class="form-label">Quantizer<span class="help-tip" data-tip="How the image's colors are grouped into anchors.">?</span></span></label>
+            <label class="form-label-row" for="paramQuantizer"><span class="form-label">Quantizer<span class="help-tip" data-tip="How the image's colors are grouped into anchors.">?</span></span></label>
             <select id="paramQuantizer">
               <option value="wu" selected>Wu</option>
               <option value="median">Median Cut</option>
@@ -1154,14 +1164,14 @@
 
   <!-- Export Dialog Modal -->
   <div class="modal-backdrop" id="exportModal">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
       <div class="modal-header">
-        <span>Export</span>
-        <button class="btn" id="btnCloseExport" data-close="exportModal">✕</button>
+        <span id="exportModalTitle">Export</span>
+        <button class="btn" id="btnCloseExport" data-close="exportModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
         <div class="form-group">
-          <label class="form-label">Size<span class="help-tip" data-tip="Nearest-neighbor upscale; 1× keeps the source size.">?</span></label>
+          <label class="form-label" for="exportScaleSelect">Size<span class="help-tip" data-tip="Nearest-neighbor upscale; 1× keeps the source size.">?</span></label>
           <select id="exportScaleSelect">
             <option value="1" selected>1× (Native)</option>
             <option value="2">2×</option>
@@ -1171,7 +1181,7 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Format<span class="help-tip" data-tip="PNG/WebP keep transparency; JPEG flattens it onto white.">?</span></label>
+          <label class="form-label" for="exportFormatSelect">Format<span class="help-tip" data-tip="PNG/WebP keep transparency; JPEG flattens it onto white.">?</span></label>
           <select id="exportFormatSelect">
             <option value="image/png" selected>PNG</option>
             <option value="image/jpeg">JPEG</option>
@@ -1180,13 +1190,13 @@
         </div>
         <div class="form-group" id="exportQualityGroup">
           <div class="form-label-row">
-            <span class="form-label">Quality<span class="help-tip" data-tip="Compression quality for JPEG and WebP (10–100).">?</span></span>
-            <input type="number" class="form-val-input" id="valExportQuality" value="90" min="10" max="100" step="5">
+            <label class="form-label" for="exportQuality">Quality<span class="help-tip" data-tip="Compression quality for JPEG and WebP (10–100).">?</span></label>
+            <input type="number" class="form-val-input" id="valExportQuality" value="90" min="10" max="100" step="5" aria-label="Export quality">
           </div>
           <input type="range" id="exportQuality" min="10" max="100" step="5" value="90">
         </div>
         <div class="form-group">
-          <label class="form-label">Filename<span class="help-tip" data-tip="Name used when downloading.">?</span></label>
+          <label class="form-label" for="exportFilenameInput">Filename<span class="help-tip" data-tip="Name used when downloading.">?</span></label>
           <input type="text" id="exportFilenameInput" value="recolored.png">
         </div>
       </div>
@@ -1199,10 +1209,10 @@
 
   <!-- Hotkeys Modal Dialog -->
   <div class="modal-backdrop" id="hotkeysModal">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="hotkeysModalTitle">
       <div class="modal-header">
-        <span>Help &amp; Shortcuts</span>
-        <button class="btn" data-close="hotkeysModal">✕</button>
+        <span id="hotkeysModalTitle">Help &amp; Shortcuts</span>
+        <button class="btn" data-close="hotkeysModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
         <table class="hotkey-table">
@@ -1237,10 +1247,10 @@
 
   <!-- About Modal Dialog -->
   <div class="modal-backdrop" id="aboutModal">
-    <div class="modal-card">
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="aboutModalTitle">
       <div class="modal-header">
-        <span>About PaletteChanger</span>
-        <button class="btn" data-close="aboutModal">✕</button>
+        <span id="aboutModalTitle">About PaletteChanger</span>
+        <button class="btn" data-close="aboutModal" aria-label="Close">✕</button>
       </div>
       <div class="modal-body">
         <div class="about-head">
@@ -1402,7 +1412,7 @@
         r = 0; g = 0; b = 0;
       }
       const [L, a, b_] = rgbToOklab(r, g, b);
-      return { r, g, b, L, a, b: b_, rgb: [r, g, b] };
+      return { r, g, L, a, b: b_, rgb: [r, g, b] };
     });
   }
 
@@ -1416,6 +1426,23 @@
     for (let i = 0; i < data.length; i += 4 * step) {
       if (data[i + 3] > 64) {
         pixels.push([data[i], data[i + 1], data[i + 2]]);
+      }
+    }
+
+    // Sparse opaque regions can fall between stride steps; retry at full resolution
+    if (pixels.length === 0 && step > 1) {
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > 64) {
+          pixels.push([data[i], data[i + 1], data[i + 2]]);
+        }
+      }
+      if (pixels.length > 5000) {
+        const subStep = Math.ceil(pixels.length / 5000);
+        let write = 0;
+        for (let i = 0; i < pixels.length; i += subStep) {
+          pixels[write++] = pixels[i];
+        }
+        pixels.length = write;
       }
     }
 
@@ -1758,6 +1785,13 @@
           if (a <= 64) continue;
           samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
         }
+        // Sparse opaque regions can fall between stride steps; retry at full resolution before falling back
+        if (samples.length === 0 && q > 1) {
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] <= 64) continue;
+            samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
+          }
+        }
         if (samples.length === 0) {
           for (let i = 0; i < pixels.length; i += step) {
             samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
@@ -1793,6 +1827,14 @@
       : Math.max(1, Math.floor(quality || 1));
 
     const samples = parsePixels(buf, effectiveQuality);
+    if (samples.length > MAX_KMEANS_SAMPLES) {
+      const subStep = Math.ceil(samples.length / MAX_KMEANS_SAMPLES);
+      let write = 0;
+      for (let i = 0; i < samples.length; i += subStep) {
+        samples[write++] = samples[i];
+      }
+      samples.length = write;
+    }
 
     const validLocked = Array.isArray(lockedColors) ? lockedColors : [];
     if (samples.length === 0) {
@@ -2457,47 +2499,92 @@
     const out = { width: buf.width, height: buf.height, data };
     const anc = precomputePaletteOklab(anchors);
     const tgt = precomputePaletteOklab(targets);
-    const n = anc.length;
+    const n = Math.min(anc.length, tgt.length);
     if (n === 0) return out;
-    const dL = anc.map((a, i) => tgt[i].L - a.L);
-    const dA = anc.map((a, i) => tgt[i].a - a.a);
-    const dB = anc.map((a, i) => tgt[i].b - a.b);
 
-    const recolor = (r, g, b) => {
-      const [L, a, b_] = rgbToOklab(r, g, b);
-      if (mode === 'exact') {
-        let best = 0;
-        let bestDist = Infinity;
-        for (let i = 0; i < n; i++) {
-          const d = colorDistOklabSq(L, a, b_, anc[i].L, anc[i].a, anc[i].b);
-          if (d < bestDist) { bestDist = d; best = i; }
-        }
-        return tgt[best].rgb;
-      }
-      let wSum = 0, sL = 0, sA = 0, sB = 0;
-      for (let i = 0; i < n; i++) {
-        const d = colorDistOklabSq(L, a, b_, anc[i].L, anc[i].a, anc[i].b);
-        if (d < 1e-12) return oklabToRgb(L + dL[i], a + dA[i], b_ + dB[i]);
-        const w = 1 / Math.pow(d, SMOOTH_POWER / 2);
-        wSum += w; sL += w * dL[i]; sA += w * dA[i]; sB += w * dB[i];
-      }
-      return oklabToRgb(L + sL / wSum, a + sA / wSum, b_ + sB / wSum);
-    };
+    const aL = new Float64Array(n);
+    const aA = new Float64Array(n);
+    const aB = new Float64Array(n);
+    const dL = new Float64Array(n);
+    const dA = new Float64Array(n);
+    const dB = new Float64Array(n);
+    const tPacked = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      aL[i] = anc[i].L;
+      aA[i] = anc[i].a;
+      aB[i] = anc[i].b;
+      dL[i] = tgt[i].L - anc[i].L;
+      dA[i] = tgt[i].a - anc[i].a;
+      dB[i] = tgt[i].b - anc[i].b;
+      tPacked[i] = (tgt[i].rgb[0] << 16) | (tgt[i].rgb[1] << 8) | tgt[i].rgb[2];
+    }
+
+    const isExact = mode === 'exact';
+    const isSqWeight = SMOOTH_POWER === 2;
+    const halfPower = SMOOTH_POWER / 2;
 
     // Packed-int values: photos reach ~1M unique colors, and an array per entry costs hundreds of MB
     const cache = new Map();
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] === 0) continue;
-      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+    for (let p = 0; p < data.length; p += 4) {
+      if (data[p + 3] === 0) continue;
+      const r = data[p];
+      const g = data[p + 1];
+      const b = data[p + 2];
+      const key = (r << 16) | (g << 8) | b;
       let packed = cache.get(key);
       if (packed === undefined) {
-        const rgb = recolor(data[i], data[i + 1], data[i + 2]);
-        packed = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+        const rLin = sRGBtoLinear[r];
+        const gLin = sRGBtoLinear[g];
+        const bLin = sRGBtoLinear[b];
+        const l_ = Math.cbrt(0.4122214708 * rLin + 0.5363325363 * gLin + 0.0514459929 * bLin);
+        const m_ = Math.cbrt(0.2119034982 * rLin + 0.6806995451 * gLin + 0.1073969566 * bLin);
+        const s_ = Math.cbrt(0.0883024619 * rLin + 0.2817188376 * gLin + 0.6299787005 * bLin);
+        const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+        const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+        const b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+        if (isExact) {
+          let best = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < n; i++) {
+            const dl = L - aL[i];
+            const da = a - aA[i];
+            const db = b_ - aB[i];
+            const d = dl * dl + da * da + db * db;
+            if (d < bestDist) { bestDist = d; best = i; }
+          }
+          packed = tPacked[best];
+        } else {
+          let wSum = 0, sL = 0, sA = 0, sB = 0;
+          let exactHit = -1;
+          for (let i = 0; i < n; i++) {
+            const dl = L - aL[i];
+            const da = a - aA[i];
+            const db = b_ - aB[i];
+            const d = dl * dl + da * da + db * db;
+            if (d < 1e-12) { exactHit = i; break; }
+            const w = isSqWeight ? 1 / d : 1 / Math.pow(d, halfPower);
+            wSum += w; sL += w * dL[i]; sA += w * dA[i]; sB += w * dB[i];
+          }
+          const nL = exactHit >= 0 ? L + dL[exactHit] : L + sL / wSum;
+          const nA = exactHit >= 0 ? a + dA[exactHit] : a + sA / wSum;
+          const nB = exactHit >= 0 ? b_ + dB[exactHit] : b_ + sB / wSum;
+          const ol = nL + 0.3963377774 * nA + 0.2158037573 * nB;
+          const om = nL - 0.1055613458 * nA - 0.0638541728 * nB;
+          const os = nL - 0.0894841775 * nA - 1.2914855480 * nB;
+          const cl = ol * ol * ol;
+          const cm = om * om * om;
+          const cs = os * os * os;
+          const or = linearToSRGB(+4.0767416621 * cl - 3.3077115913 * cm + 0.2309699292 * cs);
+          const og = linearToSRGB(-1.2684380046 * cl + 2.6097574011 * cm - 0.3413193965 * cs);
+          const ob = linearToSRGB(-0.0041960863 * cl - 0.7034186147 * cm + 1.7076147010 * cs);
+          packed = (or << 16) | (og << 8) | ob;
+        }
         cache.set(key, packed);
       }
-      data[i] = packed >> 16;
-      data[i + 1] = (packed >> 8) & 255;
-      data[i + 2] = packed & 255;
+      data[p] = packed >> 16;
+      data[p + 1] = (packed >> 8) & 255;
+      data[p + 2] = packed & 255;
     }
     return out;
   }
@@ -4102,6 +4189,7 @@
       viewMode: 'side', // 'split', 'side', 'result'
       zoom: 1.0,
       initialZoom: 1.0,
+      isFitted: true,
       panX: 0,
       panY: 0,
       isPanning: false,
@@ -4263,6 +4351,10 @@
     paletteSwatchesContainer.addEventListener('click', (e) => {
       const hex = e.target.dataset && e.target.dataset.hex;
       if (!hex) return;
+      if (!navigator.clipboard || !navigator.clipboard.writeText) {
+        setStatusMessage("Couldn't copy to the clipboard.");
+        return;
+      }
       navigator.clipboard.writeText(hex)
         .then(() => setStatusMessage(`Copied ${hex}`))
         .catch(() => setStatusMessage("Couldn't copy to the clipboard."));
@@ -4272,6 +4364,7 @@
 
     function renderMappingTable() {
       mappingTable.innerHTML = '';
+      $('btnResetMapping').disabled = Object.keys(state.overrides).length === 0;
       const res = state.result;
       if (!res) return;
       const canPick = !!activePalette();
@@ -4311,6 +4404,7 @@
       const btn = e.target.closest('.map-target');
       if (!btn || btn.disabled) return;
       e.stopPropagation();
+      menuDropdown.classList.remove('open');
       const anchor = btn.dataset.anchor;
       mapPopover.innerHTML = '';
       (activePalette() || []).forEach((hex) => {
@@ -4338,6 +4432,7 @@
     });
 
     $('btnResetMapping').onclick = () => {
+      if (Object.keys(state.overrides).length === 0) return;
       state.overrides = {};
       triggerRender();
       recordHistory(true);
@@ -4403,6 +4498,8 @@
     };
 
     let renderTimer = null;
+    const isRenderPending = () => renderInFlight || renderTimer !== null || queuedRender !== null;
+
     function triggerRender() {
       if (!state.sourceImage) return;
       clearTimeout(renderTimer);
@@ -4410,6 +4507,8 @@
     }
 
     function performRender() {
+      clearTimeout(renderTimer);
+      renderTimer = null;
       if (!state.sourceImage) return;
       const s = getSettings();
       const msg = {
@@ -4448,37 +4547,46 @@
       canvas.height = h;
     }
 
+    let imageLoadSeq = 0;
     function loadImageFromSource(src, name) {
+      const seq = ++imageLoadSeq;
       const img = new Image();
       img.onload = () => {
+        if (seq !== imageLoadSeq) return;
         const w = img.naturalWidth;
         const h = img.naturalHeight;
         state.sourceImage = img;
         state.sourceName = name;
         // Until the first render returns there is nothing to map or export; the result panes show the original
         state.result = null;
+        state.overrides = {};
         renderMappingTable();
         hudAnchors.textContent = '…';
         hudRenderTime.textContent = '…';
 
         [mainCanvas, originalCanvas, sideOriginalCanvas, sideResultCanvas].forEach((c) => {
           sizeCanvas(c, w, h);
-          c.getContext('2d').drawImage(img, 0, 0);
+          const ctx = c === originalCanvas ? c.getContext('2d', { willReadFrequently: true }) : c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
         });
-        const data = originalCanvas.getContext('2d').getImageData(0, 0, w, h);
+        const data = originalCanvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h);
         state.imageColors = PaletteEngine.countColors(data, MAX_ANCHORS);
         worker.postMessage({ type: 'image', width: w, height: h, buffer: data.data.buffer }, [data.data.buffer]);
 
-        state.overrides = {};
         hudSourceDim.textContent = `${w} × ${h}`;
         updateLabels();
-        clearTimeout(renderTimer);
         performRender();
 
         zoomFit(false, true);
+        historyStack.length = 0;
+        historyIndex = -1;
+        clearTimeout(historyDebounceTimer);
         recordHistory(true);
       };
-      img.onerror = () => setStatusMessage("Couldn't open that file as an image.", 3000);
+      img.onerror = () => {
+        if (seq !== imageLoadSeq) return;
+        setStatusMessage("Couldn't open that file as an image.", 3000);
+      };
       img.src = src;
     }
 
@@ -4555,11 +4663,13 @@
     }
 
     function zoomIn() {
+      state.isFitted = false;
       state.zoom = Math.min(32.0, state.zoom * 1.25);
       updateTransform();
     }
 
     function zoomOut() {
+      state.isFitted = false;
       state.zoom = Math.max(MIN_ZOOM, state.zoom * 0.8);
       updateTransform();
     }
@@ -4567,6 +4677,7 @@
     function zoomAt(zoomFactor, clientX, clientY) {
       const newZoom = Math.max(MIN_ZOOM, Math.min(32.0, state.zoom * zoomFactor));
       if (newZoom === state.zoom) return;
+      state.isFitted = false;
 
       const rect = viewportArea.getBoundingClientRect();
       let mouseX = clientX - rect.left - rect.width / 2;
@@ -4607,6 +4718,7 @@
       const scale = Math.max(MIN_ZOOM, Math.min(32.0, Math.floor(fitScale * 100) / 100));
 
       state.zoom = scale;
+      state.isFitted = true;
       if (isInitial) state.initialZoom = scale;
       state.panX = 0;
       state.panY = 0;
@@ -4664,7 +4776,7 @@
           gridCtx.moveTo(boxLeft, y);
           gridCtx.lineTo(boxRight, y);
         }
-        gridCtx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+        gridCtx.strokeStyle = 'rgba(128, 128, 128, 0.32)';
         gridCtx.lineWidth = 1;
         gridCtx.stroke();
       };
@@ -4694,6 +4806,7 @@
       const x = (a.clientX + b.clientX) / 2;
       const y = (a.clientY + b.clientY) / 2;
       if (pinchDist && dist) {
+        state.isFitted = false;
         state.panX += x - pinchX;
         state.panY += y - pinchY;
         const zoom = state.zoom;
@@ -4707,6 +4820,8 @@
     }
 
     viewportArea.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      $('inspector').classList.remove('open');
       if (e.pointerType === 'touch') {
         pinch.set(e.pointerId, e);
         if (pinch.size >= 2) {
@@ -4729,6 +4844,7 @@
       }
       if (state.isPanning) {
         // Apply movement deltas so zooming (which also moves pan) mid-drag doesn't snap back
+        state.isFitted = false;
         state.panX += e.clientX - state.panLastX;
         state.panY += e.clientY - state.panLastY;
         state.panLastX = e.clientX;
@@ -4742,7 +4858,7 @@
     });
 
     function endDrag(e) {
-      pinch.delete(e.pointerId);
+      if (pinch.delete(e.pointerId)) pinchDist = 0;
       state.isPanning = false;
       state.isDraggingSplit = false;
     }
@@ -4750,10 +4866,14 @@
     window.addEventListener('pointercancel', endDrag);
 
     window.addEventListener('resize', () => {
-      if (state.sourceImage) zoomFit();
+      closePopover();
+      if (!state.sourceImage) return;
+      if (state.isFitted) zoomFit();
+      else updateTransform();
     });
 
     splitDivider.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       e.stopPropagation();
       state.isDraggingSplit = true;
     });
@@ -4826,6 +4946,7 @@
     }
 
     function stepHistory(delta) {
+      clearTimeout(historyDebounceTimer);
       const next = historyIndex + delta;
       if (next < 0 || next >= historyStack.length) return;
       historyIndex = next;
@@ -4868,16 +4989,29 @@
       });
     }
 
+    const hasOpenModal = () => [...document.querySelectorAll('.modal-backdrop')].some((m) => m.style.display === 'flex');
+    let lastInputWasKeyboard = false;
+    window.addEventListener('pointerdown', () => { lastInputWasKeyboard = false; }, true);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') lastInputWasKeyboard = true;
+    }, true);
+    const isSpaceControl = (t) => lastInputWasKeyboard && t && t.matches
+      && t.matches('button, select, input[type=checkbox], a, [role=tab]');
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         document.querySelectorAll('.modal-backdrop').forEach((m) => { m.style.display = 'none'; });
         closePopover();
+        menuDropdown.classList.remove('open');
+        $('inspector').classList.remove('open');
+        hideTooltip();
         return;
       }
 
-      if (isTyping(e.target)) return;
+      if (hasOpenModal() || isTyping(e.target)) return;
 
       if (e.ctrlKey || e.metaKey) {
+        if (e.altKey) return;
         const k = e.key.toLowerCase();
         if (k === 'z') {
           e.preventDefault();
@@ -4892,29 +5026,40 @@
         return;
       }
 
+      if (e.altKey) return;
+
       if (e.key === ' ') {
+        if (isSpaceControl(e.target)) return;
         e.preventDefault();
         setPeeking(true);
         return;
       }
 
-      const key = e.key.toLowerCase();
+      const key = e.shiftKey && e.key === '/' ? '?' : e.key.toLowerCase();
+      if (key === '+' || key === '=') {
+        e.preventDefault();
+        zoomIn();
+        return;
+      }
+      if (key === '-' || key === '_') {
+        e.preventDefault();
+        zoomOut();
+        return;
+      }
+      if (e.repeat) return;
+
       const actions = {
         '1': () => $('tabSideBySide').click(),
         '2': () => $('tabSplit').click(),
         '3': () => $('tabResult').click(),
         r: () => zoomFit(),
-        '+': zoomIn,
-        '=': zoomIn,
-        '-': zoomOut,
-        '_': zoomOut,
         t: () => $('btnTheme').click(),
         o: () => $('btnOpen').click(),
         p: () => $('btnUploadPalette').click(),
         e: () => $('btnExportModal').click(),
         '?': () => openModal('hotkeysModal')
       };
-      const action = actions[e.shiftKey && e.key === '/' ? '?' : key];
+      const action = actions[key];
       if (action) {
         e.preventDefault();
         action();
@@ -4981,7 +5126,12 @@
     const inspectorPanels = document.querySelectorAll('.inspector-panel');
     segButtons.forEach((btn) => {
       btn.addEventListener('click', () => {
-        segButtons.forEach((b) => b.classList.toggle('active', b === btn));
+        closePopover();
+        segButtons.forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
         inspectorPanels.forEach((p) => p.classList.toggle('active', p.dataset.panel === btn.dataset.segment));
       });
     });
@@ -5054,14 +5204,16 @@
       reader.onload = (evt) => {
         const pImg = new Image();
         pImg.onload = () => {
-          const maxDim = 1024;
-          const ratio = Math.min(1, maxDim / pImg.width, maxDim / pImg.height);
+          // Cap by total pixel area so wide/tall 1D swatch strips keep every exact color
+          const maxPixels = 1024 * 1024;
+          const totalPixels = pImg.width * pImg.height;
+          const ratio = totalPixels > maxPixels ? Math.sqrt(maxPixels / totalPixels) : 1;
           const tw = Math.max(1, Math.round(pImg.width * ratio));
           const th = Math.max(1, Math.round(pImg.height * ratio));
           const pCanvas = document.createElement('canvas');
           pCanvas.width = tw;
           pCanvas.height = th;
-          const pCtx = pCanvas.getContext('2d');
+          const pCtx = pCanvas.getContext('2d', { willReadFrequently: true });
           pCtx.imageSmoothingEnabled = false;
           pCtx.drawImage(pImg, 0, 0, tw, th);
           state.customPalette = PaletteEngine.extractPalette(pCtx.getImageData(0, 0, tw, th), 256, 'wu');
@@ -5085,20 +5237,31 @@
     const valExportQuality = $('valExportQuality');
     const exportFilenameInput = $('exportFilenameInput');
     const EXPORT_EXT = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
+    let exportFilenameEdited = false;
 
     function updateExportForm() {
       const format = exportFormatSelect.value;
+      const ext = EXPORT_EXT[format];
       $('exportQualityGroup').style.display = format === 'image/png' ? 'none' : 'flex';
       valExportQuality.value = exportQuality.value;
-      const slug = paletteName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-      exportFilenameInput.value = `${state.sourceName}_${slug || 'custom'}.${EXPORT_EXT[format]}`;
+      if (exportFilenameEdited && exportFilenameInput.value.trim()) {
+        const stem = exportFilenameInput.value.trim().replace(/\.[^.]+$/, '');
+        exportFilenameInput.value = `${stem}.${ext}`;
+      } else {
+        const slug = paletteName().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+        exportFilenameInput.value = `${state.sourceName}_${slug || 'custom'}.${ext}`;
+      }
     }
 
+    exportFilenameInput.addEventListener('input', () => { exportFilenameEdited = true; });
+
     $('btnExportModal').onclick = () => {
-      if (!state.result) {
+      if (!state.result || isRenderPending()) {
+        if (renderTimer !== null) performRender();
         setStatusMessage('Still rendering…');
         return;
       }
+      exportFilenameEdited = false;
       updateExportForm();
       openModal('exportModal');
     };
@@ -5116,6 +5279,7 @@
       c.width = mainCanvas.width * scale;
       c.height = mainCanvas.height * scale;
       const ctx = c.getContext('2d');
+      if (!ctx) return null;
       ctx.imageSmoothingEnabled = false;
       if (format === 'image/jpeg') {
         ctx.fillStyle = '#ffffff';
@@ -5128,7 +5292,12 @@
     $('btnDownload').onclick = () => {
       const format = exportFormatSelect.value;
       const filename = exportFilenameInput.value || `recolored.${EXPORT_EXT[format]}`;
-      getExportCanvas(format).toBlob((blob) => {
+      const canvas = getExportCanvas(format);
+      if (!canvas) {
+        setStatusMessage('Image too large to export at this size.', 3000);
+        return;
+      }
+      canvas.toBlob((blob) => {
         // Canvases past the browser's size limit encode to null
         if (!blob) {
           setStatusMessage('Image too large to export at this size.', 3000);
@@ -5148,9 +5317,18 @@
 
     // Clipboard only takes PNG
     $('btnCopyClipboard').onclick = async () => {
+      if (!navigator.clipboard || typeof ClipboardItem === 'undefined') {
+        setStatusMessage("Couldn't copy to the clipboard.", 3000);
+        return;
+      }
+      const canvas = getExportCanvas('image/png');
+      if (!canvas) {
+        setStatusMessage('Image too large to copy at this size.', 3000);
+        return;
+      }
       let tooLarge = false;
       // Safari only allows the write during the click itself, so it gets the blob as a promise
-      const blob = new Promise((resolve, reject) => getExportCanvas('image/png').toBlob((b) => {
+      const blob = new Promise((resolve, reject) => canvas.toBlob((b) => {
         tooLarge = !b;
         if (b) resolve(b); else reject(new Error('empty blob'));
       }, 'image/png'));
@@ -5181,6 +5359,7 @@
     const menuDropdown = $('menuDropdown');
     $('btnMenu').onclick = (e) => {
       e.stopPropagation();
+      closePopover();
       menuDropdown.classList.toggle('open');
     };
     document.addEventListener('click', (e) => {
@@ -5190,31 +5369,63 @@
       item.addEventListener('click', () => menuDropdown.classList.remove('open'));
     });
 
-    $('btnInspector').onclick = () => $('inspector').classList.toggle('open');
+    $('btnInspector').onclick = () => {
+      closePopover();
+      $('inspector').classList.toggle('open');
+    };
 
     // Floating Help Tooltips
     const floatingTooltipEl = $('floatingTooltip');
-    document.querySelectorAll('.help-tip').forEach((tip) => {
-      tip.addEventListener('mouseenter', () => {
-        floatingTooltipEl.textContent = tip.dataset.tip;
-        floatingTooltipEl.style.display = 'block';
+    let activeTooltipEl = null;
+    let tooltipPinned = false;
 
-        const rect = tip.getBoundingClientRect();
-        let left = rect.right + 10;
-        let top = rect.top - 4;
-        const tipW = floatingTooltipEl.offsetWidth;
-        const tipH = floatingTooltipEl.offsetHeight;
-        if (left + tipW > window.innerWidth - 10) left = Math.max(10, rect.left - tipW - 10);
-        if (top + tipH > window.innerHeight - 10) top = Math.max(10, window.innerHeight - tipH - 10);
-        floatingTooltipEl.style.left = `${left}px`;
-        floatingTooltipEl.style.top = `${top}px`;
-      });
-      tip.addEventListener('mouseleave', () => {
-        floatingTooltipEl.style.display = 'none';
+    function showTooltip(tip) {
+      activeTooltipEl = tip;
+      floatingTooltipEl.textContent = tip.dataset.tip;
+      floatingTooltipEl.style.display = 'block';
+
+      const rect = tip.getBoundingClientRect();
+      let left = rect.right + 10;
+      let top = rect.top - 4;
+      const tipW = floatingTooltipEl.offsetWidth;
+      const tipH = floatingTooltipEl.offsetHeight;
+      if (left + tipW > window.innerWidth - 10) left = Math.max(10, rect.left - tipW - 10);
+      if (top + tipH > window.innerHeight - 10) top = Math.max(10, window.innerHeight - tipH - 10);
+      floatingTooltipEl.style.left = `${left}px`;
+      floatingTooltipEl.style.top = `${top}px`;
+    }
+
+    function hideTooltip() {
+      activeTooltipEl = null;
+      tooltipPinned = false;
+      floatingTooltipEl.style.display = 'none';
+    }
+
+    document.querySelectorAll('.help-tip').forEach((tip) => {
+      tip.tabIndex = 0;
+      tip.setAttribute('role', 'button');
+      tip.setAttribute('aria-label', tip.dataset.tip);
+      tip.addEventListener('mouseenter', () => { if (!tooltipPinned) showTooltip(tip); });
+      tip.addEventListener('mouseleave', () => { if (!tooltipPinned) hideTooltip(); });
+      tip.addEventListener('focus', () => { if (!tooltipPinned) showTooltip(tip); });
+      tip.addEventListener('blur', () => { if (!tooltipPinned) hideTooltip(); });
+      tip.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        if (tooltipPinned && activeTooltipEl === tip) {
+          hideTooltip();
+        } else {
+          tooltipPinned = true;
+          showTooltip(tip);
+        }
       });
     });
+    document.addEventListener('click', (e) => {
+      if (activeTooltipEl && !activeTooltipEl.contains(e.target)) hideTooltip();
+    });
     $('inspector').addEventListener('scroll', () => {
-      floatingTooltipEl.style.display = 'none';
+      hideTooltip();
+      closePopover();
     }, { passive: true, capture: true });
 
     // Expose viewport controller on window for inspection & test automation

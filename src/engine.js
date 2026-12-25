@@ -125,7 +125,7 @@
         r = 0; g = 0; b = 0;
       }
       const [L, a, b_] = rgbToOklab(r, g, b);
-      return { r, g, b, L, a, b: b_, rgb: [r, g, b] };
+      return { r, g, L, a, b: b_, rgb: [r, g, b] };
     });
   }
 
@@ -139,6 +139,23 @@
     for (let i = 0; i < data.length; i += 4 * step) {
       if (data[i + 3] > 64) {
         pixels.push([data[i], data[i + 1], data[i + 2]]);
+      }
+    }
+
+    // Sparse opaque regions can fall between stride steps; retry at full resolution
+    if (pixels.length === 0 && step > 1) {
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] > 64) {
+          pixels.push([data[i], data[i + 1], data[i + 2]]);
+        }
+      }
+      if (pixels.length > 5000) {
+        const subStep = Math.ceil(pixels.length / 5000);
+        let write = 0;
+        for (let i = 0; i < pixels.length; i += subStep) {
+          pixels[write++] = pixels[i];
+        }
+        pixels.length = write;
       }
     }
 
@@ -481,6 +498,13 @@
           if (a <= 64) continue;
           samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
         }
+        // Sparse opaque regions can fall between stride steps; retry at full resolution before falling back
+        if (samples.length === 0 && q > 1) {
+          for (let i = 0; i < pixels.length; i += 4) {
+            if (pixels[i + 3] <= 64) continue;
+            samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
+          }
+        }
         if (samples.length === 0) {
           for (let i = 0; i < pixels.length; i += step) {
             samples.push([pixels[i], pixels[i + 1], pixels[i + 2]]);
@@ -516,6 +540,14 @@
       : Math.max(1, Math.floor(quality || 1));
 
     const samples = parsePixels(buf, effectiveQuality);
+    if (samples.length > MAX_KMEANS_SAMPLES) {
+      const subStep = Math.ceil(samples.length / MAX_KMEANS_SAMPLES);
+      let write = 0;
+      for (let i = 0; i < samples.length; i += subStep) {
+        samples[write++] = samples[i];
+      }
+      samples.length = write;
+    }
 
     const validLocked = Array.isArray(lockedColors) ? lockedColors : [];
     if (samples.length === 0) {
@@ -1180,47 +1212,92 @@
     const out = { width: buf.width, height: buf.height, data };
     const anc = precomputePaletteOklab(anchors);
     const tgt = precomputePaletteOklab(targets);
-    const n = anc.length;
+    const n = Math.min(anc.length, tgt.length);
     if (n === 0) return out;
-    const dL = anc.map((a, i) => tgt[i].L - a.L);
-    const dA = anc.map((a, i) => tgt[i].a - a.a);
-    const dB = anc.map((a, i) => tgt[i].b - a.b);
 
-    const recolor = (r, g, b) => {
-      const [L, a, b_] = rgbToOklab(r, g, b);
-      if (mode === 'exact') {
-        let best = 0;
-        let bestDist = Infinity;
-        for (let i = 0; i < n; i++) {
-          const d = colorDistOklabSq(L, a, b_, anc[i].L, anc[i].a, anc[i].b);
-          if (d < bestDist) { bestDist = d; best = i; }
-        }
-        return tgt[best].rgb;
-      }
-      let wSum = 0, sL = 0, sA = 0, sB = 0;
-      for (let i = 0; i < n; i++) {
-        const d = colorDistOklabSq(L, a, b_, anc[i].L, anc[i].a, anc[i].b);
-        if (d < 1e-12) return oklabToRgb(L + dL[i], a + dA[i], b_ + dB[i]);
-        const w = 1 / Math.pow(d, SMOOTH_POWER / 2);
-        wSum += w; sL += w * dL[i]; sA += w * dA[i]; sB += w * dB[i];
-      }
-      return oklabToRgb(L + sL / wSum, a + sA / wSum, b_ + sB / wSum);
-    };
+    const aL = new Float64Array(n);
+    const aA = new Float64Array(n);
+    const aB = new Float64Array(n);
+    const dL = new Float64Array(n);
+    const dA = new Float64Array(n);
+    const dB = new Float64Array(n);
+    const tPacked = new Int32Array(n);
+    for (let i = 0; i < n; i++) {
+      aL[i] = anc[i].L;
+      aA[i] = anc[i].a;
+      aB[i] = anc[i].b;
+      dL[i] = tgt[i].L - anc[i].L;
+      dA[i] = tgt[i].a - anc[i].a;
+      dB[i] = tgt[i].b - anc[i].b;
+      tPacked[i] = (tgt[i].rgb[0] << 16) | (tgt[i].rgb[1] << 8) | tgt[i].rgb[2];
+    }
+
+    const isExact = mode === 'exact';
+    const isSqWeight = SMOOTH_POWER === 2;
+    const halfPower = SMOOTH_POWER / 2;
 
     // Packed-int values: photos reach ~1M unique colors, and an array per entry costs hundreds of MB
     const cache = new Map();
-    for (let i = 0; i < data.length; i += 4) {
-      if (data[i + 3] === 0) continue;
-      const key = (data[i] << 16) | (data[i + 1] << 8) | data[i + 2];
+    for (let p = 0; p < data.length; p += 4) {
+      if (data[p + 3] === 0) continue;
+      const r = data[p];
+      const g = data[p + 1];
+      const b = data[p + 2];
+      const key = (r << 16) | (g << 8) | b;
       let packed = cache.get(key);
       if (packed === undefined) {
-        const rgb = recolor(data[i], data[i + 1], data[i + 2]);
-        packed = (rgb[0] << 16) | (rgb[1] << 8) | rgb[2];
+        const rLin = sRGBtoLinear[r];
+        const gLin = sRGBtoLinear[g];
+        const bLin = sRGBtoLinear[b];
+        const l_ = Math.cbrt(0.4122214708 * rLin + 0.5363325363 * gLin + 0.0514459929 * bLin);
+        const m_ = Math.cbrt(0.2119034982 * rLin + 0.6806995451 * gLin + 0.1073969566 * bLin);
+        const s_ = Math.cbrt(0.0883024619 * rLin + 0.2817188376 * gLin + 0.6299787005 * bLin);
+        const L = 0.2104542553 * l_ + 0.7936177850 * m_ - 0.0040720468 * s_;
+        const a = 1.9779984951 * l_ - 2.4285922050 * m_ + 0.4505937099 * s_;
+        const b_ = 0.0259040371 * l_ + 0.7827717662 * m_ - 0.8086757660 * s_;
+
+        if (isExact) {
+          let best = 0;
+          let bestDist = Infinity;
+          for (let i = 0; i < n; i++) {
+            const dl = L - aL[i];
+            const da = a - aA[i];
+            const db = b_ - aB[i];
+            const d = dl * dl + da * da + db * db;
+            if (d < bestDist) { bestDist = d; best = i; }
+          }
+          packed = tPacked[best];
+        } else {
+          let wSum = 0, sL = 0, sA = 0, sB = 0;
+          let exactHit = -1;
+          for (let i = 0; i < n; i++) {
+            const dl = L - aL[i];
+            const da = a - aA[i];
+            const db = b_ - aB[i];
+            const d = dl * dl + da * da + db * db;
+            if (d < 1e-12) { exactHit = i; break; }
+            const w = isSqWeight ? 1 / d : 1 / Math.pow(d, halfPower);
+            wSum += w; sL += w * dL[i]; sA += w * dA[i]; sB += w * dB[i];
+          }
+          const nL = exactHit >= 0 ? L + dL[exactHit] : L + sL / wSum;
+          const nA = exactHit >= 0 ? a + dA[exactHit] : a + sA / wSum;
+          const nB = exactHit >= 0 ? b_ + dB[exactHit] : b_ + sB / wSum;
+          const ol = nL + 0.3963377774 * nA + 0.2158037573 * nB;
+          const om = nL - 0.1055613458 * nA - 0.0638541728 * nB;
+          const os = nL - 0.0894841775 * nA - 1.2914855480 * nB;
+          const cl = ol * ol * ol;
+          const cm = om * om * om;
+          const cs = os * os * os;
+          const or = linearToSRGB(+4.0767416621 * cl - 3.3077115913 * cm + 0.2309699292 * cs);
+          const og = linearToSRGB(-1.2684380046 * cl + 2.6097574011 * cm - 0.3413193965 * cs);
+          const ob = linearToSRGB(-0.0041960863 * cl - 0.7034186147 * cm + 1.7076147010 * cs);
+          packed = (or << 16) | (og << 8) | ob;
+        }
         cache.set(key, packed);
       }
-      data[i] = packed >> 16;
-      data[i + 1] = (packed >> 8) & 255;
-      data[i + 2] = packed & 255;
+      data[p] = packed >> 16;
+      data[p + 1] = (packed >> 8) & 255;
+      data[p + 2] = packed & 255;
     }
     return out;
   }

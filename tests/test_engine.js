@@ -363,4 +363,26 @@ const GB = ['#9bbc0f', '#0f380f', '#8bac0f', '#306230']; // deliberately not lig
   console.log('  Passed!');
 }
 
+{
+  console.log('Test S6: Sparse opaque quantizers & mismatched swap targets');
+  // 2000x2000 transparent canvas with a 10x10 opaque sprite (100 distinct colors)
+  const sparse = createBuffer(2000, 2000, [0, 0, 0, 0]);
+  for (let y = 1; y <= 10; y++) {
+    for (let x = 1; x <= 10; x++) {
+      setPixel(sparse, x, y, [x * 25, y * 25, 100, 255]);
+    }
+  }
+  for (const method of ['wu', 'median', 'kmeans', 'kmeans_fast']) {
+    const pal = PaletteEngine.extractPalette(sparse, 8, method);
+    assert.ok(pal.length >= 4, `${method} must find sparse opaque colors (got ${pal.length}: ${JSON.stringify(pal)})`);
+    assert.ok(pal.some((hex) => hex !== '#000000'), `${method} must not fall back to black`);
+  }
+
+  // Mismatched targets length must not throw
+  const tiny = createBuffer(2, 1, [255, 0, 0, 255]);
+  const safeOut = PaletteEngine.swap(tiny, ['#ff0000', '#00ff00'], ['#0000ff'], 'exact');
+  assert.deepStrictEqual(getPixel(safeOut, 0, 0), [0, 0, 255, 255], 'mismatched targets safely clamps to shared length');
+  console.log('  Passed!');
+}
+
 console.log('All unit tests passed successfully!');
